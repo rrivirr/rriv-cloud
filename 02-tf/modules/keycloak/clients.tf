@@ -22,7 +22,7 @@ resource "keycloak_openid_client" "auth_api" {
   enabled             = true
   access_type         = "CONFIDENTIAL"
   service_accounts_enabled = true
-  direct_access_grants_enabled = true
+  direct_access_grants_enabled = false
 }
 
 resource "keycloak_openid_client" "rriv_api" {
@@ -32,16 +32,16 @@ resource "keycloak_openid_client" "rriv_api" {
   enabled             = true
   access_type         = "CONFIDENTIAL"
   service_accounts_enabled = true
-  direct_access_grants_enabled = true
+  direct_access_grants_enabled = false
 }
-
 resource "keycloak_openid_client" "data_api" {
   realm_id            = keycloak_realm.rriv_beta.id
   client_id           = "data-api"
   name                = "$${client_account}"
   enabled             = true
   access_type         = "CONFIDENTIAL"
-  direct_access_grants_enabled = true
+  service_accounts_enabled = true
+  direct_access_grants_enabled = false
 }
 
 resource "keycloak_openid_client" "web_client" {

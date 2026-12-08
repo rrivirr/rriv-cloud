@@ -34,18 +34,6 @@ resource "keycloak_openid_client" "rriv_api" {
   service_accounts_enabled = true
   direct_access_grants_enabled = false
 }
-data "keycloak_openid_client" "realm_management" {
-  realm_id  = keycloak_realm.rriv_beta.id
-  client_id = "realm-management"
-}
-
-resource "keycloak_openid_client_service_account_role" "rriv_api_manage_users" {
-  realm_id                = keycloak_realm.rriv_beta.id
-  service_account_user_id = keycloak_openid_client.rriv_api.service_account_user_id
-  client_id               = data.keycloak_openid_client.realm_management.id
-  role                    = "manage-users"
-}
-
 resource "keycloak_openid_client" "data_api" {
   realm_id            = keycloak_realm.rriv_beta.id
   client_id           = "data-api"

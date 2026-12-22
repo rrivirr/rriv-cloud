@@ -41,9 +41,12 @@ There are a handful of resources that have been set up manually. If you are sett
 *This section is under construction :)*
 
 1. `00-tf-bootstrap`: initial terraform that is applied from within this directory to set up AWS resources that then administer the DO resources
-2. TODO: resources in 02-tf need to be moved into the bootstrap directory
-3. `01-helm`: Vault and rriv k8s clusters setup
-4. Unseal the Vault clusters in the various environments
+2. `1-security-infra`: Layer 1 security infra (shared VPC, Vault cluster, Vault namespaces/secrets). Apply `1a-security-foundation` then `1b-vault-prereqs`.
+3. `2-security-services`: Layer 2 Vault cluster Helm phase. After `helmfile -e $ENV apply`, run `2-security-services/scripts/vault-bootstrap.sh $ENV` to initialize Vault and get the temporary Terraform token.
+4. Layers 3–5 are still being split out of the existing directories:
+   - Layer 3 `3-cloud-infra` (Postgres, rriv cluster, AWS/Keycloak bootstrap) — currently in `02-tf/environments/`
+   - Layer 4 `4-services` (rriv cluster Helm releases) — currently in `01-helm/`
+   - Layer 5 `5-service-configuration` (Vault/Keycloak/OpenFGA Terraform) — currently in `02-tf/environments/`
 5. `02-tf`: Final terraform to create the remaining resources, including DNS and Vault secrets. You must begin with `environments/management/`, then do `dev`, etc.
 
 ### First-time setup
@@ -83,10 +86,21 @@ Now run: `doctl kubernetes cluster list`. You should see the rriv-dev cluster an
 You should now be able to run `kubectl get no` and see the DO droplets.
 
 ### Applying k8s changes
-Changes to the k8s yaml configurations must be applied using the `helmfile` command. `helmfile` must be run from the helm directory. 
+Changes to the k8s yaml configurations must be applied using the `helmfile` command.
 
-Show all new changes without applying them: `helmfile -e dev diff`
-Apply all new changes from all k8s yamls: `helmfile -e dev apply`
+**Vault cluster (Layer 2):**
+```bash
+cd 2-security-services
+helmfile -e dev diff
+helmfile -e dev apply
+```
+
+**rriv cluster (still in `01-helm` until Layer 4 is split):**
+```bash
+cd 01-helm
+helmfile -e dev diff
+helmfile -e dev apply
+```
 
 To target a specific module using release name in the helmfile gotmpl: `helmfile -e dev apply --selector name=rriv-chirpstack`
 
@@ -107,50 +121,29 @@ kubectl config use-context <vault-context-name>
 ```
 This should update the current cluster to be the one containing Vault.
 
-The Vault cluster is still maintained under the same root helmfile, as a separate release. The environments directory takes care of pointing to the correct cluster when updating Vault.
-
+The Vault cluster is managed separately by Layer 2 in `2-security-services/`. It has its own Helmfile, charts, and environment files, and points at the `do-sfo2-vault-<env>` kube context.
 
 ### Initial setup
 
-You may need to [manually install the dependencies with the CRDs](./00-helm-install.sh).
+Prerequisite: Layer 1 (`1-security-infra/1a-security-foundation` then `1b-vault-prereqs`) must be applied first. Layer 1b owns the `vault`/`cert-manager` namespaces and the Vault K8s secrets.
 
-After this you may run `helmfile -e $ENV apply`.
-
-Vault is set to auto-unseal via AWS KMS keys. This means that as vault pods go down, they come back up without needing to be manually unsealed. However, the first time vault is installed, manual unseal is required. To do this:
+From `2-security-services/`:
+```bash
+helmfile -e $ENV diff
+helmfile -e $ENV apply
+./scripts/vault-bootstrap.sh $ENV
 ```
-$ kubectl exec -it rriv-vault-0 -n vault -- /bin/sh
-/ $ export VAULT_ADDR="https://127.0.0.1:8200"
-/ $ export VAULT_SKIP_VERIFY=true # skip TLS verification
-/ $ vault status # check your connection
-Key                      Value
----                      -----
-Seal Type                awskms
-Recovery Seal Type       n/a
-Initialized              false
-Sealed                   true
-...
 
-/ $ vault operator init
-Recovery Key 1: ...
-Recovery Key 2: ...
-Recovery Key 3: ...
-Recovery Key 4: ...
-Recovery Key 5: ...
+The bootstrap script runs an idempotent Kubernetes Job that initializes Vault, waits for AWS KMS auto-unseal, prints the recovery keys and initial root token **once**, writes the `terraform-admin` policy, and prints a 1-hour `terraform-admin` token (`export VAULT_TOKEN=...`).
 
-Initial Root Token: ...
+**Immediately save the recovery keys and root token in Proton Pass.** The script then offers to delete the Job and its pod logs so those values are not left in Kubernetes. The temporary Terraform token is not stored in Kubernetes or AWS.
 
-Success! Vault is initialized
-...
+The bootstrap token expires after 1 hour. To create a fresh token later, use the root token from Proton Pass:
+```bash
+2-security-services/scripts/vault-token.sh $ENV
 ```
-(If any of this errors, try adding the flag: `-tls-skip-verify`)
 
-After this, it is **critical** that you write down the recovery keys and root token. **SAVE** these in Proton Pass. Save half of the recovery keys and distribute half to another admin.
-
-You must now exec into the rriv-vault-0 pod and unseal Vault. You only need to do this once.
-
-Now, if the vault pod goes down, it should be able to come up and unseal itself. Test this by deleting the pod and checking its logs.
-
-The Terraform Vault module needs a bit of manual work to set up. Once you have Vault installed, you will need to create a temporary token in order to set up the Vault auth method for k8s. Refer to vault-kubernetes.sh.
+Vault auto-unseals via AWS KMS, including after pod restarts. No manual unsealing is needed after initialization.
 
 ### How it works
 

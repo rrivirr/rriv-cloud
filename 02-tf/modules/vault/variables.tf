@@ -9,12 +9,6 @@ variable "kv_secret_tags" {
   default     = {}
 }
 
-variable "vault_auth_service_account_name" {
-  description = "Service account name for Vault authentication"
-  type        = string
-  default     = "vault-auth"
-}
-
 variable "keycloak_auth_service_account_name" {
   description = "Service account name for Keycloak authentication"
   type        = string

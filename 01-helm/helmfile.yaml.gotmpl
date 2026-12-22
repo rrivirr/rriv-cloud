@@ -10,9 +10,6 @@ environments:
       - environments/prod.yaml
 
 helmfiles:
-  - path: helmfiles/vault.yaml.gotmpl
-    values:
-      - environments/{{ .Environment.Name }}.yaml
   - path: helmfiles/rriv.yaml.gotmpl
     values:
       - environments/{{ .Environment.Name }}.yaml

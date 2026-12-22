@@ -13,17 +13,6 @@ resource "vault_kubernetes_auth_backend_config" "rriv_config" {
   token_reviewer_jwt = var.rriv_token_reviewer_jwt
 }
 
-resource "vault_kubernetes_auth_backend_role" "terraform_rriv" {
-  backend       = vault_auth_backend.kubernetes_rriv.path
-  role_name     = "terraform"
-  bound_service_account_names      = [var.vault_auth_service_account_name]
-  bound_service_account_namespaces = ["vault"]
-  token_ttl     = 3600
-  token_policies = [
-    vault_policy.terraform_admin_policy.name
-  ]
-}
-
 resource "vault_kubernetes_auth_backend_role" "auth_model" {
   backend                          = vault_auth_backend.kubernetes_rriv.path
   role_name                        = "auth-model"

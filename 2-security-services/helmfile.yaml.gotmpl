@@ -1,12 +1,15 @@
-kubeContext: {{ .Environment.Values.vaultKubeContext }}
+environments:
+  dev:
+    values:
+      - environments/dev.yaml
+  staging:
+    values:
+      - environments/staging.yaml
+  prod:
+    values:
+      - environments/prod.yaml
 
-hooks:
-  - events: ["presync"]
-    showlogs: true
-    command: "bash"
-    args:
-      - "-c"
-      - "kubectl create namespace vault --dry-run=client -o yaml | kubectl apply -f -"
+kubeContext: {{ .Environment.Values.vaultKubeContext }}
 
 repositories:
   - name: jetstack
@@ -31,7 +34,8 @@ releases:
     namespace: cert-manager
     chart: jetstack/cert-manager
     version: v1.18.2
-    createNamespace: true
+    # Namespace + Vault prereq secrets are owned by 1-security-infra/1b-vault-prereqs.
+    createNamespace: false
     set:
       - name: crds.enabled
         value: true
@@ -51,11 +55,11 @@ releases:
 
   - name: rriv-vault
     namespace: vault
-    chart: ../charts/vault/
+    chart: charts/vault/
     version: 0.1.0
-    createNamespace: true
+    createNamespace: false
     values:
-      - ../charts/vault/values-{{ .Environment.Name }}.yaml
+      - charts/vault/values-{{ .Environment.Name }}.yaml
     set:
       - name: global.environment
         value: {{ .Environment.Name }}
@@ -71,8 +75,10 @@ releases:
     set:
       - name: global.environment
         value: {{ .Environment.Name }}
+      - name: crds.enabled
+        value: true
       - name: vaultAddress
-        value: "https://vault.vault.svc.cluster.local:8200"
+        value: {{ if eq .Environment.Name "prod" }}https://vault.rriv.org:8200{{ else }}https://vault.{{ .Environment.Name }}.rriv.org:8200{{ end }}
       - name: vaultNamespace
         value: "vault"
       - name: vaultAuthMethod

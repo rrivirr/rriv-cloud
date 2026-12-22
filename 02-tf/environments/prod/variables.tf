@@ -41,7 +41,7 @@ variable "aws_region" {
 }
 
 variable "vault_token" {
-  description = "Terraform admin temporary token from vault-kubernetes.sh"
+  description = "Terraform admin temporary token from 2-security-services/scripts/vault-bootstrap.sh or vault-token.sh"
   type        = string
 }
 

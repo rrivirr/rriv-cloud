@@ -4,8 +4,8 @@ Terraform for the cloud infrastructure Vault depends on: the shared VPC, the
 Vault AWS IAM user/KMS key and DO API keys, the `vault-<env>` DOKS cluster,
 and the namespaces/Kubernetes secrets that the Vault Helm release needs.
 
-Strict 5-layer model: this is Layer 1. Layer 2 (Vault Helm + Vault init) is a
-separate Helm/bootstrap phase; Layers 3–5 are not moved here yet.
+Strict 5-layer model: this is Layer 1. Layer 2 (Vault Helm + Vault init) is in
+`2-security-services/`; Layers 3–5 are not moved here yet.
 
 ## Sub-stacks
 

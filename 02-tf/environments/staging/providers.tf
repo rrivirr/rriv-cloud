@@ -28,9 +28,13 @@ terraform {
   # terraform init -backend-config=backend.hcl
 
   backend "s3" {
-    bucket = "" 
-    key    = ""
-    region = ""
+    bucket = "rriv-cloud-staging"
+    key    = "backend.tfstate"
+    endpoints = {
+      s3 = "https://sfo2.digitaloceanspaces.com"
+    }
+
+    region = "us-east-1"
     skip_region_validation      = true
     skip_credentials_validation = true
     skip_requesting_account_id  = true
@@ -56,12 +60,6 @@ provider "aws" {
       region      = var.aws_region
     }
   }
-}
-
-provider "kubernetes" {
-  alias         = "staging-sfo2-k8s-vault"
-  config_path    = module.staging_do_sfo2_k8s_vault_cluster.cluster_kubeconfig_path
-  config_context = "do-${local.do_region}-vault-${local.env}"
 }
 
 provider "kubernetes" {

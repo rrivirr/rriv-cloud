@@ -4,13 +4,13 @@ output "STAGING_GITHUB_ACTIONS_AWS_ROLE_ARN" {
 }
 
 output "vault_k8s_cluster_kubeconfig" {
-  value       = module.staging_do_sfo2_k8s_vault_cluster.cluster_kubeconfig
+  value       = module.security_infra.vault_cluster_kubeconfig
   sensitive   = true
   description = "Kubeconfig for the Vault Kubernetes cluster"
 }
 
 output "KUBECONFIG" {
-  value       = "${module.staging_do_sfo2_k8s_vault_cluster.cluster_kubeconfig_path}:${module.staging_do_sfo2_k8s_rriv_cluster.cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
+  value       = "${module.security_infra.vault_cluster_kubeconfig_path}:${module.staging_do_sfo2_k8s_rriv_cluster.cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
   description = "$KUBECONFIG environment variable for accessing both Vault and rriv Kubernetes clusters"
 }
 

@@ -4,13 +4,13 @@ output "DEV_GITHUB_ACTIONS_AWS_ROLE_ARN" {
 }
 
 output "vault_k8s_cluster_kubeconfig" {
-  value       = module.dev_do_sfo2_k8s_vault_cluster.cluster_kubeconfig
+  value       = module.security_infra.vault_cluster_kubeconfig
   sensitive   = true
   description = "Kubeconfig for the Vault Kubernetes cluster"
 }
 
 output "KUBECONFIG" {
-  value       = "${module.dev_do_sfo2_k8s_vault_cluster.cluster_kubeconfig_path}:${module.dev_do_sfo2_k8s_rriv_cluster.cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
+  value       = "${module.security_infra.vault_cluster_kubeconfig_path}:${module.dev_do_sfo2_k8s_rriv_cluster.cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
   description = "$KUBECONFIG environment variable for accessing both Vault and rriv Kubernetes clusters"
 }
 
@@ -69,12 +69,12 @@ output "headscale_oidc_client_secret" {
 }
 
 output "do_api_key_secret_arn" {
-  value = module.dev_aws_us-west-1_do_api_key.secret_github_actions_do_api_key_arn
+  value = module.security_infra.do_api_key_secret_arn
   description = "ARN of the Secrets Manager secret containing the DigitalOcean API key for GitHub Actions"
 }
 
 output "do_dns_api_token" {
-  value       = module.dev_k8s_sfo2_vault_cluster_secrets.do_dns_api_token
+  value       = module.security_infra.do_dns_api_token
   sensitive   = true
   description = "DNS API token for DigitalOcean"
 }

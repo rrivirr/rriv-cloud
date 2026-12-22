@@ -68,12 +68,6 @@ provider "aws" {
 }
 
 provider "kubernetes" {
-  alias         = "prod-sfo2-k8s-vault"
-  config_path    = module.prod_do_sfo2_k8s_vault_cluster.cluster_kubeconfig_path
-  config_context = "do-${local.do_region}-vault-${local.env}"
-}
-
-provider "kubernetes" {
   alias         = "prod-sfo2-k8s-rriv"
   config_path    = module.prod_do_sfo2_k8s_rriv_cluster.cluster_kubeconfig_path
   config_context = "do-${local.do_region}-rriv-${local.env}"

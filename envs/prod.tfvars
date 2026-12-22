@@ -1,0 +1,12 @@
+env                                   = "prod"
+do_region                             = "sfo2"
+aws_region                            = "us-west-1"
+vpc_octet                             = 10
+state_bucket                          = "rriv-cloud-prod"
+vault_k8s_version                     = "1.34.1-do.0"
+vault_cluster_node_count_min          = 3
+vault_cluster_node_count_max          = 5
+vault_cluster_node_size               = "s-1vcpu-2gb"
+vault_cluster_auto_scale              = false
+vault_iam_user_access_key_secret_name = "rriv-prod-vault-user-access-keys"
+vault_kms_key_alias                   = "alias/rriv-prod-vault"

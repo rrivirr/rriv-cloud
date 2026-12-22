@@ -1,14 +1,6 @@
 terraform {
   required_version = ">= 1.12.1"
   required_providers {
-    digitalocean = {
-      source = "digitalocean/digitalocean"
-      version = "2.47.0"
-    }
-    aws = {
-      source  = "hashicorp/aws"
-      version = ">=5.0"
-    }
     kubernetes = {
       source  = "hashicorp/kubernetes"
       version = ">= 2.37.0"
@@ -48,28 +40,9 @@ terraform {
   }
 }
 
-provider "digitalocean" {
-  token = var.do_token
-}
-
-provider "aws" {
-  region = var.aws_region
-  alias  = "prod-us-west-1"
-
-  default_tags {
-    tags = {
-      environment = "prod"
-      account     = "rriv-prod"
-      iac         = "terraform"
-      repo        = "github.com/rrivirr/rriv-cloud"
-      region      = var.aws_region
-    }
-  }
-}
-
 provider "kubernetes" {
   alias         = "prod-sfo2-k8s-rriv"
-  config_path    = module.prod_do_sfo2_k8s_rriv_cluster.cluster_kubeconfig_path
+  config_path    = module.cloud_infra.rriv_cluster_kubeconfig_path
   config_context = "do-${local.do_region}-rriv-${local.env}"
 }
 

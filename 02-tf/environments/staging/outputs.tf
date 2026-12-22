@@ -1,5 +1,5 @@
 output "STAGING_GITHUB_ACTIONS_AWS_ROLE_ARN" {
-  value       = "${module.staging_aws_us-west-1_github_actions.github_actions_role_arn} # goes in Github org settings variables"
+  value       = "${module.cloud_infra.github_actions_role_arn} # goes in Github org settings variables"
   description = "ARN of the GitHub Actions IAM role"
 }
 
@@ -10,18 +10,18 @@ output "vault_k8s_cluster_kubeconfig" {
 }
 
 output "KUBECONFIG" {
-  value       = "${module.security_infra.vault_cluster_kubeconfig_path}:${module.staging_do_sfo2_k8s_rriv_cluster.cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
+  value       = "${module.security_infra.vault_cluster_kubeconfig_path}:${module.cloud_infra.rriv_cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
   description = "$KUBECONFIG environment variable for accessing both Vault and rriv Kubernetes clusters"
 }
 
 output "rriv_app_pool_connection_string" {
-  value       = module.staging_do_sfo2_postgresdb.rriv_app_pool_connection_string
+  value       = module.cloud_infra.rriv_app_pool_connection_string
   sensitive   = true
   description = "Connection string for the ChirpStack application database pool"
 }
 
 output "rriv_app_direct_connection_string" {
-  value       = module.staging_do_sfo2_postgresdb.rriv_app_direct_connection_string
+  value       = module.cloud_infra.rriv_app_direct_connection_string
   sensitive   = true
   description = "Direct connection string for the ChirpStack application database"
 }
@@ -51,7 +51,7 @@ output "vault_auth_ca_cert" {
 }
 
 output "postgresql_ca_cert" {
-  value       = module.staging_do_sfo2_postgresdb.postgresql_ca_cert
+  value       = module.cloud_infra.postgresql_ca_cert
   sensitive   = true
   description = "PostgreSQL CA certificate for SSL connections"
 }

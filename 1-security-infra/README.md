@@ -5,7 +5,8 @@ Vault AWS IAM user/KMS key and DO API keys, the `vault-<env>` DOKS cluster,
 and the namespaces/Kubernetes secrets that the Vault Helm release needs.
 
 Strict 5-layer model: this is Layer 1. Layer 2 (Vault Helm + Vault init) is in
-`2-security-services/`; Layers 3–5 are not moved here yet.
+`2-security-services/`, Layer 3 (cloud infra) is in `3-cloud-infra/`; Layers
+4–5 are not moved here yet.
 
 ## Sub-stacks
 

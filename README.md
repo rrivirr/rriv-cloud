@@ -43,11 +43,11 @@ There are a handful of resources that have been set up manually. If you are sett
 1. `00-tf-bootstrap`: initial terraform that is applied from within this directory to set up AWS resources that then administer the DO resources
 2. `1-security-infra`: Layer 1 security infra (shared VPC, Vault cluster, Vault namespaces/secrets). Apply `1a-security-foundation` then `1b-vault-prereqs`.
 3. `2-security-services`: Layer 2 Vault cluster Helm phase. After `helmfile -e $ENV apply`, run `2-security-services/scripts/vault-bootstrap.sh $ENV` to initialize Vault and get the temporary Terraform token.
-4. Layers 3–5 are still being split out of the existing directories:
-   - Layer 3 `3-cloud-infra` (Postgres, rriv cluster, AWS/Keycloak bootstrap) — currently in `02-tf/environments/`
+4. `3-cloud-infra`: Layer 3 cloud infra (Postgres, rriv cluster, Keycloak bootstrap creds, GitHub Actions IAM). Reads the Layer 1 state.
+5. Layers 4–5 are still being split out of the existing directories:
    - Layer 4 `4-services` (rriv cluster Helm releases) — currently in `01-helm/`
    - Layer 5 `5-service-configuration` (Vault/Keycloak/OpenFGA Terraform) — currently in `02-tf/environments/`
-5. `02-tf`: Final terraform to create the remaining resources, including DNS and Vault secrets. You must begin with `environments/management/`, then do `dev`, etc.
+6. `02-tf`: Final terraform to create the remaining resources, including DNS and Vault secrets. You must begin with `environments/management/`, then do `dev`, etc.
 
 ### First-time setup
 In order to get set up with k8s, you must first be able to run the terraform. The tf maintains the k8s cluster itself and everything around it. Helm maintains everything inside the cluster.

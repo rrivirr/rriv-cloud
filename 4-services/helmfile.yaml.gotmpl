@@ -1,3 +1,14 @@
+environments:
+  dev:
+    values:
+      - environments/dev.yaml
+  staging:
+    values:
+      - environments/staging.yaml
+  prod:
+    values:
+      - environments/prod.yaml
+
 kubeContext: {{ .Environment.Values.kubeContext }}
 
 repositories:
@@ -15,6 +26,17 @@ repositories:
     url: https://openfga.github.io/helm-charts
 
 releases:
+  - name: cert-manager
+    namespace: cert-manager
+    chart: jetstack/cert-manager
+    version: v1.18.2
+    createNamespace: true
+    set:
+      - name: crds.enabled
+        value: true
+      - name: startupapicheck.enabled
+        value: false
+
   - name: metrics-server
     namespace: kube-system
     chart: metrics-server/metrics-server
@@ -51,15 +73,16 @@ releases:
 
   - name: rriv-external-vault-connect
     namespace: default
-    chart: ../charts/external-vault-connect/
+    chart: charts/external-vault-connect/
     version: 0.1.0
     values:
-      - ../charts/external-vault-connect/values-{{ .Environment.Name }}.yaml
+      - charts/external-vault-connect/values-{{ .Environment.Name }}.yaml
     set:
       - name: global.environment
         value: {{ .Environment.Name }}
     needs:
       - external-secrets/rriv-external-secrets
+      - vault-system/vault-agent-injector
 
   - name: rriv-ingress-nginx
     namespace: ingress-nginx
@@ -69,26 +92,28 @@ releases:
       - name: global.environment
         value: {{ .Environment.Name }}
     values:
-      - ../charts/rriv-network/values-{{ .Environment.Name }}.yaml
+      - charts/rriv-network/values-{{ .Environment.Name }}.yaml
 
   - name: rriv-network
     namespace: default
-    chart: ../charts/rriv-network/
+    chart: charts/rriv-network/
     version: 0.1.0
     values:
-      - ../charts/rriv-network/values-{{ .Environment.Name }}.yaml
+      - charts/rriv-network/values-{{ .Environment.Name }}.yaml
     set:
       - name: global.environment
         value: {{ .Environment.Name }}
     needs:
       - ingress-nginx/rriv-ingress-nginx
+      - cert-manager/cert-manager
+      - external-secrets/rriv-external-secrets
 
   - name: rriv-keycloak
     namespace: default
-    chart: ../charts/keycloak/
+    chart: charts/keycloak/
     version: 0.1.0
     values:
-      - ../charts/keycloak/values-{{ .Environment.Name }}.yaml
+      - charts/keycloak/values-{{ .Environment.Name }}.yaml
     set:
       - name: global.environment
         value: {{ .Environment.Name }}
@@ -98,36 +123,39 @@ releases:
 
   - name: rriv-chirpstack
     namespace: default
-    chart: ../charts/chirpstack/
+    chart: charts/chirpstack/
     version: 0.1.0
     set:
       - name: global.environment
         value: {{ .Environment.Name }}
     values:
-      - ../charts/chirpstack/values-{{ .Environment.Name }}.yaml
+      - charts/chirpstack/values-{{ .Environment.Name }}.yaml
+    needs:
+      - vault-system/vault-agent-injector
+      - default/rriv-external-vault-connect
 
   - name: rriv-openfga
     namespace: default
     chart: rriv-openfga/openfga
     values:
-      - ../charts/openfga/values.yaml
+      - charts/openfga/values.yaml
 
   # - name: rriv-queue
   #   namespace: default
-  #   chart: ../charts/queue/
+  #   chart: charts/queue/
   #   version: 0.1.0
   #   values:
-  #     - ../charts/queue/values-{{ .Environment.Name }}.yaml
+  #     - charts/queue/values-{{ .Environment.Name }}.yaml
   #   set:
   #     - name: global.environment
   #       value: {{ .Environment.Name }}
 
   # - name: rriv-lorawan-simulator # TODO: dev-only
   #   namespace: default
-  #   chart: ../charts/lorawan-simulator/
+  #   chart: charts/lorawan-simulator/
   #   version: 0.1.0
   #   values:
-  #     - ../charts/lorawan-simulator/values-{{ .Environment.Name }}.yaml
+  #     - charts/lorawan-simulator/values-{{ .Environment.Name }}.yaml
   #   set:
   #     - name: global.environment
   #       value: {{ .Environment.Name }}

@@ -1,6 +1,6 @@
 ### Layer 1 security infra outputs (1-security-infra). Apply Layer 1 before this root.
 ### Layer 3 cloud infra outputs (3-cloud-infra). Apply Layer 3 before this root.
-### The remaining modules here are Layers 4-5 until they are split out.
+### The remaining modules here are Layer 5 until they are split out.
 
 module "cloud_infra" {
   source = "../../modules/remote-state/cloud-infra"
@@ -24,7 +24,7 @@ module "security_infra" {
   spaces_secret_access_key = var.spaces_secret_access_key
 }
 
-### Remaining Layers 4-5 modules (until split out).
+### Remaining Layer 5 modules (until split out).
 
 #####################################################
 # ## THIS IS THE POINT AT WHICH HELM MUST BE APPLIED ##

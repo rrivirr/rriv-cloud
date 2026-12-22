@@ -44,10 +44,8 @@ There are a handful of resources that have been set up manually. If you are sett
 2. `1-security-infra`: Layer 1 security infra (shared VPC, Vault cluster, Vault namespaces/secrets). Apply `1a-security-foundation` then `1b-vault-prereqs`.
 3. `2-security-services`: Layer 2 Vault cluster Helm phase. After `helmfile -e $ENV apply`, run `2-security-services/scripts/vault-bootstrap.sh $ENV` to initialize Vault and get the temporary Terraform token.
 4. `3-cloud-infra`: Layer 3 cloud infra (Postgres, rriv cluster, Keycloak bootstrap creds, GitHub Actions IAM). Reads the Layer 1 state.
-5. Layers 4–5 are still being split out of the existing directories:
-   - Layer 4 `4-services` (rriv cluster Helm releases) — currently in `01-helm/`
-   - Layer 5 `5-service-configuration` (Vault/Keycloak/OpenFGA Terraform) — currently in `02-tf/environments/`
-6. `02-tf`: Final terraform to create the remaining resources, including DNS and Vault secrets. You must begin with `environments/management/`, then do `dev`, etc.
+5. `4-services`: Layer 4 rriv cluster Helm phase (cert-manager, external-secrets, vault-agent-injector, external-vault-connect, ingress/network, Keycloak, ChirpStack, OpenFGA). Run without `--wait`; some pods/certs wait for Layer 5.
+6. `02-tf`: Remaining Layer 5 service configuration (Vault/Keycloak/OpenFGA Terraform and rriv-cluster-secrets), plus DNS/management. You must begin with `environments/management/`, then do `dev`, etc.
 
 ### First-time setup
 In order to get set up with k8s, you must first be able to run the terraform. The tf maintains the k8s cluster itself and everything around it. Helm maintains everything inside the cluster.
@@ -95,12 +93,14 @@ helmfile -e dev diff
 helmfile -e dev apply
 ```
 
-**rriv cluster (still in `01-helm` until Layer 4 is split):**
+**rriv cluster (Layer 4):**
 ```bash
-cd 01-helm
+cd 4-services
 helmfile -e dev diff
 helmfile -e dev apply
 ```
+
+Do not use `--wait` for Layer 4; Keycloak/ChirpStack pods and some cert-manager/ExternalSecret resources may wait for Layer 5 Vault configuration.
 
 To target a specific module using release name in the helmfile gotmpl: `helmfile -e dev apply --selector name=rriv-chirpstack`
 
@@ -202,7 +202,7 @@ Keycloak is used as an identity provider throughout the project. Its purpose is 
 2. Act as an IDP for the VPN, which gates access to certain private backend services, (such as Vault).
 
 Once you have applied the `$ENV_vault_sfo2` module, you are ready to log in to keycloak. You may need to also do a helm apply/sync again, in case the certs aren't working yet:
-`helmfile -e $ENV sync --selector name=rriv-network`
+`cd 4-services && helmfile -e $ENV sync --selector name=rriv-network`
 
 1. To use keycloak, you must first log in with the `keycloak_username`/`keycloak_password` credentials that are stored in Vault in the `<$ENV>-keycloak-creds` secret. Use these to log in and manually create in the UI a new Client with service accounts activated. 
 2. You can leave "OpenID Connect" selected. 

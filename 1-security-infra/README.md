@@ -5,8 +5,8 @@ Vault AWS IAM user/KMS key and DO API keys, the `vault-<env>` DOKS cluster,
 and the namespaces/Kubernetes secrets that the Vault Helm release needs.
 
 Strict 5-layer model: this is Layer 1. Layer 2 (Vault Helm + Vault init) is in
-`2-security-services/`, Layer 3 (cloud infra) is in `3-cloud-infra/`; Layers
-4–5 are not moved here yet.
+`2-security-services/`, Layer 3 (cloud infra) is in `3-cloud-infra/`, and Layer
+4 (rriv Helm) is in `4-services/`; Layer 5 is not moved here yet.
 
 ## Sub-stacks
 
@@ -111,7 +111,7 @@ locally pulled copies of both states, then push both states back.
   `createNamespace: true` and the namespace already exists, adjust the Helm
   release to use the existing namespace.
 - The old env root still contains the Vault/Keycloak/OpenFGA Terraform
-  configuration (Layers 4/5); that is the next split.
+  configuration (Layer 5); that is the next split.
 - `envs/staging.tfvars` assumes the staging Spaces bucket is
   `rriv-cloud-staging` (the old staging backend was blank); update both if the
   real bucket name differs.

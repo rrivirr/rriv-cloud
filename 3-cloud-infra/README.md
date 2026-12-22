@@ -67,7 +67,7 @@ The old env root now reads Layer 3 outputs through `module.cloud_infra`
 (source `02-tf/modules/remote-state/cloud-infra`). After the move, apply Layer
 3 and then the old env root; check both show no unexpected changes. The old
 root still owns `rriv-cluster-secrets` and the Vault/Keycloak/OpenFGA modules
-until Layers 4/5 are split.
+until Layer 5 is split out (Layer 4 Helm is in `4-services/`).
 
 ## Output contract
 

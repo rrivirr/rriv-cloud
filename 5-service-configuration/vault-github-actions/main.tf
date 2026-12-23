@@ -4,7 +4,7 @@ module "github_actions" {
     vault = vault
   }
 
-  firmware_signing            = var.firmware_signing
-  firmware_repo               = var.firmware_repo
+  firmware_signing              = var.firmware_signing
+  firmware_repo                 = var.firmware_repo
   github_actions_vault_audience = var.github_actions_vault_audience
 }

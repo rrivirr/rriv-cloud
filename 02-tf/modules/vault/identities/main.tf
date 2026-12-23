@@ -4,8 +4,8 @@ resource "vault_auth_backend" "userpass" {
 }
 
 resource "vault_identity_entity" "kat" {
-  name      = "kat"
-  policies  = ["users", "webapp", "keycloak", "oidc-provider"]
+  name     = "kat"
+  policies = ["users", "webapp", "keycloak", "oidc-provider"]
 
   lifecycle {
     ignore_changes = [policies] # optional, avoids overwriting policies managed by groups
@@ -40,8 +40,8 @@ resource "random_password" "kat_password" {
 }
 
 resource "vault_identity_entity" "zaven" {
-  name      = "zaven"
-  policies  = ["users"]
+  name     = "zaven"
+  policies = ["users"]
 
   lifecycle {
     ignore_changes = [policies] # optional, avoids overwriting policies managed by groups
@@ -75,8 +75,8 @@ resource "random_password" "zaven_password" {
 }
 
 resource "vault_identity_entity" "daniel" {
-  name      = "daniel"
-  policies  = ["users"]
+  name     = "daniel"
+  policies = ["users"]
 
   lifecycle {
     ignore_changes = [policies] # optional, avoids overwriting policies managed by groups

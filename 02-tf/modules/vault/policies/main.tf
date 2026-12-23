@@ -57,7 +57,7 @@ EOT
 }
 
 resource "vault_policy" "users_policy" {
-  name = "users"
+  name   = "users"
   policy = <<EOT
 path "secret/*" {
   capabilities = ["create", "read", "update", "patch", "delete", "list"]
@@ -67,7 +67,7 @@ EOT
 }
 
 resource "vault_policy" "auth_model_policy" {
-    name = "auth_model"
+  name   = "auth_model"
   policy = <<EOT
 path "secret/data/auth-api-creds" {
   capabilities = ["create", "read", "update", "patch"]
@@ -76,7 +76,7 @@ EOT
 }
 
 resource "vault_policy" "auth_api_policy" {
-    name = "auth_api"
+  name   = "auth_api"
   policy = <<EOT
 path "secret/data/auth-api-creds" {
   capabilities = ["read"]
@@ -85,7 +85,7 @@ EOT
 }
 
 resource "vault_policy" "openfga_policy" {
-    name = "openfga"
+  name   = "openfga"
   policy = <<EOT
 path "secret/data/openfga-db-creds" {
   capabilities = ["read"]
@@ -94,7 +94,7 @@ EOT
 }
 
 resource "vault_policy" "chirpstack_policy" {
-    name = "chirpstack"
+  name   = "chirpstack"
   policy = <<EOT
 path "secret/data/chirpstack-db-creds" {
   capabilities = ["read"]
@@ -106,7 +106,7 @@ EOT
 }
 
 resource "vault_policy" "timescale_policy" {
-    name = "timescale"
+  name   = "timescale"
   policy = <<EOT
 path "secret/data/timescale-creds" {
   capabilities = ["read"]
@@ -115,7 +115,7 @@ EOT
 }
 
 resource "vault_policy" "rriv_api_policy" {
-    name = "rriv_api"
+  name   = "rriv_api"
   policy = <<EOT
 path "secret/data/rriv-api-creds" {
   capabilities = ["read"]
@@ -124,7 +124,7 @@ EOT
 }
 
 resource "vault_policy" "data_api_policy" {
-    name = "data_api"
+  name   = "data_api"
   policy = <<EOT
 path "secret/data/data-api-creds" {
   capabilities = ["read"]
@@ -133,7 +133,7 @@ EOT
 }
 
 resource "vault_policy" "keycloak_policy" {
-  name = "keycloak"
+  name   = "keycloak"
   policy = <<EOT
 path "secret/data/keycloak-db-creds" {
   capabilities = ["read", "list"]
@@ -142,7 +142,7 @@ EOT
 }
 
 resource "vault_policy" "headscale_policy" {
-  name = "headscale"
+  name   = "headscale"
   policy = <<EOT
 path "secret/data/vpn-secrets" {
   capabilities = ["read", "list"]
@@ -160,7 +160,7 @@ EOT
 # }
 
 resource "vault_policy" "services_external_secrets_policy" {
-  name = "services-external-secrets"
+  name   = "services-external-secrets"
   policy = <<EOT
 # Allow External Secrets Operator to read secrets from the KV store
 path "secret/data/timescale-creds" {

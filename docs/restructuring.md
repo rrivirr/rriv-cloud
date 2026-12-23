@@ -198,7 +198,10 @@ preserved. Summary of movements:
 
 Exact addresses and commands are in each layer README:
 `1-security-infra/README.md`, `3-cloud-infra/README.md`,
-`5-service-configuration/README.md`, and `management/README.md`.
+`5-service-configuration/README.md`, and `management/README.md`. For an
+end-to-end existing-infrastructure procedure (including the
+`scripts/migrate-existing-state.py` helper, backups, verification, and
+rollback), see `docs/migration-existing-infra.md`.
 
 ## Key decisions
 

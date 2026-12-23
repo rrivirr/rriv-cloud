@@ -21,12 +21,12 @@ data "terraform_remote_state" "security_foundation" {
   backend = "s3"
 
   config = {
-    bucket       = var.state_bucket
-    key          = var.foundation_state_key
-    endpoints    = { s3 = var.state_endpoint }
-    region       = var.state_region
-    access_key   = var.spaces_access_key_id
-    secret_key   = var.spaces_secret_access_key
+    bucket         = var.state_bucket
+    key            = var.foundation_state_key
+    endpoints      = { s3 = var.state_endpoint }
+    region         = var.state_region
+    access_key     = var.spaces_access_key_id
+    secret_key     = var.spaces_secret_access_key
     use_path_style = var.state_use_path_style
 
     skip_region_validation      = true

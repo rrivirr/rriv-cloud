@@ -1,14 +1,14 @@
 # Auth backend for RRIV cluster
 resource "vault_auth_backend" "kubernetes_rriv" {
-  type = "kubernetes"
-  path = "kubernetes-rriv"
+  type        = "kubernetes"
+  path        = "kubernetes-rriv"
   description = "Kubernetes auth backend for RRIV cluster (for application workloads)"
 }
 
 resource "vault_kubernetes_auth_backend_config" "rriv_config" {
   backend = vault_auth_backend.kubernetes_rriv.path
 
-  kubernetes_host = var.rriv_kubernetes_host
+  kubernetes_host    = var.rriv_kubernetes_host
   kubernetes_ca_cert = var.rriv_kubernetes_ca_cert
   token_reviewer_jwt = var.rriv_token_reviewer_jwt
 }

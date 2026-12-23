@@ -48,7 +48,7 @@ There are a handful of resources that have been set up manually. If you are sett
 6. `5-service-configuration`: Layer 5 service configuration. Vault stacks: `vault-policies` → `vault-identities` → `vault-github-actions` → `vault-kubernetes-auth` → `vault-kv-secrets`; then `keycloak-config` → `openfga-config` (see that layer's README).
 7. `02-tf/environments/management/{dns,headscale}`: Separate management stacks for DNS and Headscale VPN, applied after Layer 4/5 and prod Keycloak. The old `dev`/`staging`/`prod` roots are legacy outputs-only wrappers; their old `backend.tfstate` is retained until retired.
 
-See [`docs/environment-management.md`](docs/environment-management.md) for how dev/staging/prod share stack code with per-env tfvars, secrets, backends, and state keys, and [`docs/restructuring.md`](docs/restructuring.md) for the full before/after architecture and migration summary.
+See [`docs/environment-management.md`](docs/environment-management.md) for how dev/staging/prod share stack code with per-env tfvars, secrets, backends, and state keys, [`docs/restructuring.md`](docs/restructuring.md) for the full before/after architecture and migration summary, and [`docs/migration-existing-infra.md`](docs/migration-existing-infra.md) for the existing-environment migration runbook and state-move helper.
 
 > The Layer 4/5 Vault dependency cycle, why Layer 4 runs without `--wait`, and the alternative of moving Vault-dependent Helm releases into Layer 5 are documented in [`docs/layer-4-5-vault-dependency.md`](docs/layer-4-5-vault-dependency.md).
 

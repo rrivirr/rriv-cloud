@@ -35,7 +35,7 @@ module "kv_secrets" {
     vault = vault
   }
 
-  kv_secret_tags                   = local.vault_kv_secret_tags
+  kv_secret_tags                    = local.vault_kv_secret_tags
   rriv_app_direct_connection_string = module.cloud_infra_do.rriv_app_direct_connection_string
   rriv_app_pool_connection_string   = module.cloud_infra_do.rriv_app_pool_connection_string
   keycloak_db_host                  = module.cloud_infra_do.keycloak_db_host

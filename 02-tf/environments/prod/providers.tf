@@ -1,24 +1,5 @@
 terraform {
   required_version = ">= 1.12.1"
-  required_providers {
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = ">= 2.37.0"
-    }
-    vault = {
-      source  = "hashicorp/vault"
-      version = ">= 5.0.0"
-    }
-    keycloak = {
-      source  = "mrparkers/keycloak"
-      version = ">= 4.0.0"
-    }
-    openfga = {
-      source  = "openfga/openfga"
-      version = ">=0.4.0"
-    }
-  }
-
   # See backend.hcl.example
   # Use the backend file with the command:
   # terraform init -backend-config=backend.hcl
@@ -38,29 +19,4 @@ terraform {
     skip_s3_checksum            = true
     use_path_style             = true
   }
-}
-
-provider "kubernetes" {
-  alias         = "prod-sfo2-k8s-rriv"
-  config_path    = module.cloud_infra.rriv_cluster_kubeconfig_path
-  config_context = "do-${local.do_region}-rriv-${local.env}"
-}
-
-provider "vault" {
-  alias   = "prod-sfo2-vault"
-  address = local.env == "prod" ? "https://vault.rriv.org:8200" : "https://vault.${local.env}.rriv.org:8200"
-  token   = var.vault_token
-}
-
-provider "keycloak" {
-  alias         = "prod-sfo2-keycloak"
-  client_id     = "terraform"
-  client_secret = var.keycloak_client_secret
-  url           = local.env == "prod" ? "https://auth.rriv.org" : "https://auth.${local.env}.rriv.org"
-}
-
-# kubectl -n openfga port-forward svc/openfga 8080:8080 &
-provider "openfga" {
-  api_url   = "http://localhost:8080" # or use FGA_API_URL
-  # api_token = var.api_token         # or use FGA_API_TOKEN
 }

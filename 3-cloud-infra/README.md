@@ -16,7 +16,7 @@ have run, but the overall layer order is Layer 1 → Layer 2 → Layer 3.
 
 Not in this layer:
 - `rriv-cluster-secrets` — reads the `vault-auth` token created by Layer 4
-  Helm, so it stays with the old env root until Layer 5.
+  Helm, so it lives in Layer 5 (`5-service-configuration/vault-config/`).
 - Vault/Keycloak/OpenFGA Terraform configuration — Layer 5.
 
 ## State and prerequisites
@@ -63,11 +63,12 @@ Use `terraform state mv -state=<old>.tfstate -state-out=<new>.tfstate` with
 locally pulled copies of both states, then push both states back. Prod has no
 GitHub Actions module in state (`enable_github_actions = false`).
 
-The old env root now reads Layer 3 outputs through `module.cloud_infra`
-(source `02-tf/modules/remote-state/cloud-infra`). After the move, apply Layer
-3 and then the old env root; check both show no unexpected changes. The old
-root still owns `rriv-cluster-secrets` and the Vault/Keycloak/OpenFGA modules
-until Layer 5 is split out (Layer 4 Helm is in `4-services/`).
+The old env root reads Layer 3 outputs through `module.cloud_infra`
+(source `02-tf/modules/remote-state/cloud-infra`) and is now a legacy
+outputs-only wrapper. After the move, apply Layer 3 and then the old env root;
+check both show no unexpected changes. Layer 4 Helm is in `4-services/`; the
+remaining Vault/Keycloak/OpenFGA modules and `rriv-cluster-secrets` are in
+`5-service-configuration/`.
 
 ## Output contract
 

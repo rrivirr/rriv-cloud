@@ -45,14 +45,15 @@ There are a handful of resources that have been set up manually. If you are sett
 3. `2-security-services`: Layer 2 Vault cluster Helm phase. After `helmfile -e $ENV apply`, run `2-security-services/scripts/vault-bootstrap.sh $ENV` to initialize Vault and get the temporary Terraform token.
 4. `3-cloud-infra`: Layer 3 cloud infra (Postgres, rriv cluster, Keycloak bootstrap creds, GitHub Actions IAM). Reads the Layer 1 state.
 5. `4-services`: Layer 4 rriv cluster Helm phase (cert-manager, external-secrets, vault-agent-injector, external-vault-connect, ingress/network, Keycloak, ChirpStack, OpenFGA). Run without `--wait`; some pods/certs wait for Layer 5.
-6. `02-tf`: Remaining Layer 5 service configuration (Vault/Keycloak/OpenFGA Terraform and rriv-cluster-secrets), plus DNS/management. You must begin with `environments/management/`, then do `dev`, etc.
+6. `5-service-configuration`: Layer 5 service configuration. Run in order: `vault-config` → `keycloak-config` → `openfga-config` (see that layer's README).
+7. `02-tf/environments/management`: Separate management stack for DNS/Headscale, applied after Layer 4/5 and prod Keycloak. The old `dev`/`staging`/`prod` roots are legacy outputs-only wrappers; their old `backend.tfstate` is retained until retired.
 
 ### First-time setup
 In order to get set up with k8s, you must first be able to run the terraform. The tf maintains the k8s cluster itself and everything around it. Helm maintains everything inside the cluster.
 
 1. Open the `.zshrc.example` file and follow the instructions.
 2. See the section below on "Applying Terraform changes". The secret tfvars and backend.hcl must be set up.
-3. Read below to get authenticated into DigitalOcean. Before you can run kubectl commands, run a `terraform refresh` to generate the kubeconfig files from each environment directory (`./02-tf/environments/..`.)
+3. Read below to get authenticated into DigitalOcean. Before you can run kubectl commands, apply Layer 1 (`1-security-infra`) and Layer 3 (`3-cloud-infra`) to generate the vault and rriv kubeconfig files.
 
 
 ### Applying Terraform changes
@@ -67,10 +68,16 @@ You will need to set up the following files (copy and alter the `.example` files
 - **DO bucket & key:** Get these from a project admin.
 - **DO access key & secret key:** Create an access key in the [Access Keys](https://cloud.digitalocean.com/spaces/access_keys) section of the Spaces Object Storage in DO. Save this in your Proton Pass personal vault.
 
-To apply Terraform changes, cd into the environment directory (`./02-tf/environments/...`) and run your terraform command from here. It is important that you begin with the `management` environment, in order to populate DNS from the loadbalancers that helm already created. When you run `terraform init`, you must pass in `-backend-config=backend-$ENV.hcl`. 
+To apply Terraform changes, use the commands in each layer's README:
+
+- `1-security-infra/README.md` — Layer 1 (`1a-security-foundation`, `1b-vault-prereqs`)
+- `3-cloud-infra/README.md` — Layer 3 cloud infra
+- `5-service-configuration/README.md` — Layer 5 (`vault-config`, `keycloak-config`, `openfga-config`)
+
+The old `dev`/`staging`/`prod` directories under `02-tf/environments/` are now legacy outputs-only wrappers (no managed resources) that read the layer remote states. `02-tf/environments/management/` remains the separate DNS/Headscale stack and should be applied after the layers and after the prod Keycloak configuration.
 
 #### Debugging "Unauthorized Resource" Terraform Errors
-If you get this error on the kubernetes terraform resources, you may need to re-apply the k8s-cluster module in order to regenerate the kubeconfig: `tf apply -target=module.$ENV_do_sfo2_k8s_rriv_cluster` or `tf apply -target=module.$ENV_do_sfo2_k8s_vault_cluster`
+If you get this error on the Kubernetes resources, re-apply the relevant Layer 1 (`1a-security-foundation`) or Layer 3 (`3-cloud-infra`) stack to regenerate the kubeconfig, then re-run the dependent stack.
 
 ### Authenticating into DigitalOcean
 The first time you authenticate, you will need to set up DigitalOcean's CLI, `doctl`. See DO's documentation for using the package manager of your choice.
@@ -201,7 +208,7 @@ Keycloak is used as an identity provider throughout the project. Its purpose is 
 1. Authenticate end users who wish to use the rriv monitoring software.
 2. Act as an IDP for the VPN, which gates access to certain private backend services, (such as Vault).
 
-Once you have applied the `$ENV_vault_sfo2` module, you are ready to log in to keycloak. You may need to also do a helm apply/sync again, in case the certs aren't working yet:
+Once you have applied `5-service-configuration/vault-config` (and the Layer 4 Helm phase), you are ready to log in to keycloak. You may need to also do a helm apply/sync again, in case the certs aren't working yet:
 `cd 4-services && helmfile -e $ENV sync --selector name=rriv-network`
 
 1. To use keycloak, you must first log in with the `keycloak_username`/`keycloak_password` credentials that are stored in Vault in the `<$ENV>-keycloak-creds` secret. Use these to log in and manually create in the UI a new Client with service accounts activated. 

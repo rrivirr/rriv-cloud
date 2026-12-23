@@ -27,25 +27,25 @@ output "rriv_app_direct_connection_string" {
 }
 
 output "PROTONPASS_vault_kat_password" {
-  value       = module.staging_vault_sfo2.kat_password
+  value       = module.vault_config.kat_password
   sensitive   = true
   description = "Password for the kat user in Vault"
 }
 
 output "PROTONPASS_vault_zaven_password" {
-  value       = module.staging_vault_sfo2.zaven_password
+  value       = module.vault_config.zaven_password
   sensitive   = true
   description = "Password for the zaven user in Vault"
 }
 
 output "PROTONPASS_vault_daniel_password" {
-  value       = module.staging_vault_sfo2.daniel_password
+  value       = module.vault_config.daniel_password
   sensitive   = true
   description = "Password for the daniel user in Vault"
 }
 
 output "vault_auth_ca_cert" {
-  value       = module.staging_k8s_sfo2_rriv_cluster_secrets.vault_auth_ca_cert
+  value       = module.vault_config.vault_auth_ca_cert
   sensitive   = true
   description = "Vault authentication CA certificate"
 }

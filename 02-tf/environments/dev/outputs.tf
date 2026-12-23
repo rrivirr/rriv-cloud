@@ -27,25 +27,25 @@ output "rriv_app_direct_connection_string" {
 }
 
 output "PROTONPASS_vault_kat_password" {
-  value       = module.dev_vault_sfo2.kat_password
+  value       = module.vault_config.kat_password
   sensitive   = true
   description = "Password for the kat user in Vault"
 }
 
 output "PROTONPASS_vault_zaven_password" {
-  value       = module.dev_vault_sfo2.zaven_password
+  value       = module.vault_config.zaven_password
   sensitive   = true
   description = "Password for the zaven user in Vault"
 }
 
 output "PROTONPASS_vault_daniel_password" {
-  value       = module.dev_vault_sfo2.daniel_password
+  value       = module.vault_config.daniel_password
   sensitive   = true
   description = "Password for the daniel user in Vault"
 }
 
 output "vault_auth_ca_cert" {
-  value       = module.dev_k8s_sfo2_rriv_cluster_secrets.vault_auth_ca_cert
+  value       = module.vault_config.vault_auth_ca_cert
   sensitive   = true
   description = "Vault authentication CA certificate"
 }
@@ -57,13 +57,13 @@ output "postgresql_ca_cert" {
 }
 
 output "headscale_oidc_client_id" {
-  value       = module.dev_keycloak_sfo2.headscale_oidc_client_id
+  value       = module.keycloak_config.headscale_oidc_client_id
   description = "Client ID for the Headscale service"
 }
 
 # Enter this manually into Vault since Keycloak has to be applied first
 output "headscale_oidc_client_secret" {
-  value       = module.dev_keycloak_sfo2.headscale_oidc_client_secret
+  value       = module.keycloak_config.headscale_oidc_client_secret
   sensitive   = true
   description = "Client secret for the Headscale service"
 }
@@ -80,20 +80,20 @@ output "do_dns_api_token" {
 }
 
 output "openfga_store_id" {
-  value = module.dev_openfga.openfga_store_id
+  value = module.openfga_config.openfga_store_id
 }
 
 output "auth_api_oidc_client_secret" {
-  value = module.dev_keycloak_sfo2.auth_api_oidc_client_secret
+  value = module.keycloak_config.auth_api_oidc_client_secret
   sensitive   = true
 }
 
 output "rriv_api_oidc_client_secret" {
-  value = module.dev_keycloak_sfo2.rriv_api_oidc_client_secret
+  value = module.keycloak_config.rriv_api_oidc_client_secret
   sensitive   = true
 }
 
 output "data_api_oidc_client_secret" {
-  value = module.dev_keycloak_sfo2.data_api_oidc_client_secret
+  value = module.keycloak_config.data_api_oidc_client_secret
   sensitive   = true
 }

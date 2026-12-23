@@ -26,7 +26,7 @@ Not in this layer:
 - Infrastructure/Postgres/rriv cluster — Layer 3 (`3-cloud-infra`).
 - Vault Helm cluster — Layer 2 (`2-security-services`).
 - Vault/Keycloak/OpenFGA Terraform configuration and `rriv-cluster-secrets` —
-  Layer 5 (`02-tf` until split).
+  Layer 5 (`5-service-configuration/`).
 - Application deployments (`rriv-api`, `auth-api`, `data-api`, `web`) remain on
   their CI/GitHub Actions path, after Layer 5.
 

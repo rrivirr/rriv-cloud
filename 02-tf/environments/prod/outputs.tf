@@ -1,5 +1,5 @@
 # output "PROD_GITHUB_ACTIONS_AWS_ROLE_ARN" {
-#   value       = "${module.cloud_infra.github_actions_role_arn} # goes in Github org settings variables"
+#   value       = "${module.cloud_infra_aws.github_actions_role_arn} # goes in Github org settings variables"
 #   description = "ARN of the GitHub Actions IAM role"
 # }
 
@@ -10,48 +10,48 @@ output "vault_k8s_cluster_kubeconfig" {
 }
 
 output "KUBECONFIG" {
-  value       = "${module.security_infra.vault_cluster_kubeconfig_path}:${module.cloud_infra.rriv_cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
+  value       = "${module.security_infra.vault_cluster_kubeconfig_path}:${module.cloud_infra_do.rriv_cluster_kubeconfig_path} # goes in .zshrc or .bashrc"
   description = "$KUBECONFIG environment variable for accessing both Vault and rriv Kubernetes clusters"
 }
 
 output "rriv_app_pool_connection_string" {
-  value       = module.cloud_infra.rriv_app_pool_connection_string
+  value       = module.cloud_infra_do.rriv_app_pool_connection_string
   sensitive   = true
   description = "Connection string for the ChirpStack application database pool"
 }
 
 output "rriv_app_direct_connection_string" {
-  value       = module.cloud_infra.rriv_app_direct_connection_string
+  value       = module.cloud_infra_do.rriv_app_direct_connection_string
   sensitive   = true
   description = "Direct connection string for the ChirpStack application database"
 }
 
 output "PROTONPASS_vault_kat_password" {
-  value       = module.vault_config.kat_password
+  value       = module.vault_identities.kat_password
   sensitive   = true
   description = "Password for the kat user in Vault"
 }
 
 output "PROTONPASS_vault_zaven_password" {
-  value       = module.vault_config.zaven_password
+  value       = module.vault_identities.zaven_password
   sensitive   = true
   description = "Password for the zaven user in Vault"
 }
 
 output "PROTONPASS_vault_daniel_password" {
-  value       = module.vault_config.daniel_password
+  value       = module.vault_identities.daniel_password
   sensitive   = true
   description = "Password for the daniel user in Vault"
 }
 
 output "vault_auth_ca_cert" {
-  value       = module.vault_config.vault_auth_ca_cert
+  value       = module.vault_kubernetes_auth.vault_auth_ca_cert
   sensitive   = true
   description = "Vault authentication CA certificate"
 }
 
 output "postgresql_ca_cert" {
-  value       = module.cloud_infra.postgresql_ca_cert
+  value       = module.cloud_infra_do.postgresql_ca_cert
   sensitive   = true
   description = "PostgreSQL CA certificate for SSL connections"
 }

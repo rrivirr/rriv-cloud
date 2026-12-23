@@ -17,7 +17,7 @@ Not in this layer:
 - `vault-agent-injector` and `external-vault-connect` — these run on the
   **rriv** cluster and belong to Layer 4 (`4-services/`).
 - Vault Terraform configuration (policies, auth, KV secrets, userpass) —
-  Layer 5 (`5-service-configuration/vault-config/`).
+  Layer 5 Vault stacks (`5-service-configuration/vault-*/`).
 - The Vault/cert-manager namespaces and K8s secrets — Layer 1 (`1b`).
 
 ## Prerequisites

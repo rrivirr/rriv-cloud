@@ -11,11 +11,13 @@ We are using the strict five-layer model with two Helm phases:
 - **Layer 4** (`4-services/`) — rriv cluster Helm phase, containing **all**
   rriv Helm releases.
 - **Layer 5** (`5-service-configuration/`) — Terraform service configuration:
-  `vault-config` → `keycloak-config` → `openfga-config`.
+  Vault stacks (`vault-policies` → `vault-identities` → `vault-github-actions` →
+  `vault-kubernetes-auth` → `vault-kv-secrets`) → `keycloak-config` →
+  `openfga-config`.
 
 Layer 4 runs before Layer 5 and must be applied **without `--wait`** (or
 `wait: true` in Helmfile). Some Layer 4 resources are expected to remain
-pending until Layer 5’s `vault-config` has run.
+pending until Layer 5’s Vault stacks (`vault-kubernetes-auth` + `vault-kv-secrets`) have run.
 
 Layer 4 artifacts total 10 releases: `cert-manager`, `metrics-server`,
 `rriv-external-secrets`, `vault-agent-injector`,
@@ -31,7 +33,7 @@ There is a two-way dependency between Layers 4 and 5:
 
 | Direction | Dependency |
 |---|---|
-| **Layer 4 → Layer 5** | `rriv-external-vault-connect` creates the `vault-system/vault-auth` ServiceAccount, token, and CA in the rriv cluster. Layer 5’s `vault-config` reads `vault-auth-token` via `rriv-cluster-secrets` to configure Vault’s Kubernetes auth backend. Layer 5 cannot run before Layer 4 creates that token. |
+| **Layer 4 → Layer 5** | `rriv-external-vault-connect` creates the `vault-system/vault-auth` ServiceAccount, token, and CA in the rriv cluster. Layer 5’s `vault-kubernetes-auth` reads `vault-auth-token` via `rriv-cluster-secrets` to configure Vault’s Kubernetes auth backend. Layer 5 cannot run before Layer 4 creates that token. |
 | **Layer 5 → Layer 4** | Keycloak and ChirpStack pods use Vault Agent injection. They wait for Layer 5 to create the Vault roles (`keycloak`, `chirpstack`) and secrets (`keycloak-db-creds`, `chirpstack-db-creds`). |
 | **Layer 5 → Layer 4** | `rriv-network` creates the `ClusterSecretStore` and ExternalSecrets (notably `digitalocean-dns-api-key` in the `cert-manager` namespace) that depend on Vault role `services-external-secrets` and Vault secret `digitalocean-dns-api-key`. cert-manager ingress TLS waits for that DNS key. |
 
@@ -44,8 +46,9 @@ need Layer 5 Vault configuration.
    - Manifests for `rriv-network`, `rriv-keycloak`, and `rriv-chirpstack` are
      created, but Vault Agent init containers / ExternalSecrets / cert-manager
      issuance do not become healthy yet.
-2. `5-service-configuration/vault-config`: `terraform apply`.
-   - Creates the Vault auth backend/roles, policies, and KV secrets.
+2. Apply the Layer 5 Vault stacks: `vault-policies` → `vault-identities` →
+   `vault-github-actions` → `vault-kubernetes-auth` → `vault-kv-secrets`.
+   - Creates Vault policies, identities, Kubernetes auth roles, and KV secrets.
 3. Layer 5 Vault-dependent Layer 4 resources now reconcile:
    - Vault Agent injects Keycloak/ChirpStack credentials.
    - External Secrets syncs the DNS key into `cert-manager`.
@@ -73,7 +76,8 @@ Layer 4 (waitable):
   vault-agent-injector, rriv-external-vault-connect, rriv-ingress-nginx
 
 Layer 5:
-  1. vault-config (Terraform) — reads Layer 4 vault-auth token
+  1. Vault stacks (Terraform) — `vault-kubernetes-auth` reads Layer 4 token;
+     `vault-kv-secrets` writes secrets
   2. rriv-network, rriv-keycloak, rriv-chirpstack (Helm, can use --wait)
   3. keycloak-config (Terraform)
   4. openfga-config (Terraform, after OpenFGA port-forward)
@@ -117,13 +121,13 @@ Implementation notes if moving `4b` into Layer 5:
   `5-service-configuration/helm/` or `5-service-configuration/4b-services/`).
 - Keep `cert-manager`, `rriv-external-secrets`, `vault-agent-injector`,
   `rriv-external-vault-connect`, and `rriv-ingress-nginx` in Layer 4 so
-  `vault-config` can obtain the `vault-auth-token`.
+  `vault-kubernetes-auth` can obtain the `vault-auth-token`.
 - Check whether `rriv-openfga` should remain in Layer 4 or move too; it has no
   Vault Agent dependency, but `openfga-config` needs it running.
 - Update Layer 4/5 READMEs and root README deployment order; remove the
   “Layer 4 must run without `--wait`” caveat if all Vault-dependent releases
   move.
-- Layer 5 execution order becomes: `vault-config` → Helm `4b` (with `--wait`)
+- Layer 5 execution order becomes: Vault stacks → Helm `4b` (with `--wait`)
   → `keycloak-config` → `openfga-config`.
 
 ### Triggers to revisit

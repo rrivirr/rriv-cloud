@@ -43,10 +43,12 @@ There are a handful of resources that have been set up manually. If you are sett
 1. `00-tf-bootstrap`: initial terraform that is applied from within this directory to set up AWS resources that then administer the DO resources
 2. `1-security-infra`: Layer 1 security infra (shared VPC, Vault cluster, Vault namespaces/secrets). Apply `1a-security-foundation` then `1b-vault-prereqs`.
 3. `2-security-services`: Layer 2 Vault cluster Helm phase. After `helmfile -e $ENV apply`, run `2-security-services/scripts/vault-bootstrap.sh $ENV` to initialize Vault and get the temporary Terraform token.
-4. `3-cloud-infra`: Layer 3 cloud infra (Postgres, rriv cluster, Keycloak bootstrap creds, GitHub Actions IAM). Reads the Layer 1 state.
+4. `3-cloud-infra`: Layer 3 cloud infra split into `do/` (Postgres, rriv cluster) and `aws/` (Keycloak bootstrap creds, GitHub Actions IAM). Both read only Layer 1a state.
 5. `4-services`: Layer 4 rriv cluster Helm phase (cert-manager, external-secrets, vault-agent-injector, external-vault-connect, ingress/network, Keycloak, ChirpStack, OpenFGA). Run without `--wait`; some pods/certs wait for Layer 5.
-6. `5-service-configuration`: Layer 5 service configuration. Run in order: `vault-config` → `keycloak-config` → `openfga-config` (see that layer's README).
-7. `02-tf/environments/management`: Separate management stack for DNS/Headscale, applied after Layer 4/5 and prod Keycloak. The old `dev`/`staging`/`prod` roots are legacy outputs-only wrappers; their old `backend.tfstate` is retained until retired.
+6. `5-service-configuration`: Layer 5 service configuration. Vault stacks: `vault-policies` → `vault-identities` → `vault-github-actions` → `vault-kubernetes-auth` → `vault-kv-secrets`; then `keycloak-config` → `openfga-config` (see that layer's README).
+7. `02-tf/environments/management/{dns,headscale}`: Separate management stacks for DNS and Headscale VPN, applied after Layer 4/5 and prod Keycloak. The old `dev`/`staging`/`prod` roots are legacy outputs-only wrappers; their old `backend.tfstate` is retained until retired.
+
+See [`docs/environment-management.md`](docs/environment-management.md) for how dev/staging/prod share stack code with per-env tfvars, secrets, backends, and state keys, and [`docs/restructuring.md`](docs/restructuring.md) for the full before/after architecture and migration summary.
 
 > The Layer 4/5 Vault dependency cycle, why Layer 4 runs without `--wait`, and the alternative of moving Vault-dependent Helm releases into Layer 5 are documented in [`docs/layer-4-5-vault-dependency.md`](docs/layer-4-5-vault-dependency.md).
 
@@ -74,9 +76,9 @@ To apply Terraform changes, use the commands in each layer's README:
 
 - `1-security-infra/README.md` — Layer 1 (`1a-security-foundation`, `1b-vault-prereqs`)
 - `3-cloud-infra/README.md` — Layer 3 cloud infra
-- `5-service-configuration/README.md` — Layer 5 (`vault-config`, `keycloak-config`, `openfga-config`)
+- `5-service-configuration/README.md` — Layer 5 (`vault-policies`, `vault-identities`, `vault-github-actions`, `vault-kubernetes-auth`, `vault-kv-secrets`, `keycloak-config`, `openfga-config`)
 
-The old `dev`/`staging`/`prod` directories under `02-tf/environments/` are now legacy outputs-only wrappers (no managed resources) that read the layer remote states. `02-tf/environments/management/` remains the separate DNS/Headscale stack and should be applied after the layers and after the prod Keycloak configuration.
+The old `dev`/`staging`/`prod` directories under `02-tf/environments/` are now legacy outputs-only wrappers (no managed resources) that read the layer remote states. `02-tf/environments/management/` is split into `dns/` and `headscale/` stacks and should be applied after the layers and after the prod Keycloak configuration.
 
 #### Debugging "Unauthorized Resource" Terraform Errors
 If you get this error on the Kubernetes resources, re-apply the relevant Layer 1 (`1a-security-foundation`) or Layer 3 (`3-cloud-infra`) stack to regenerate the kubeconfig, then re-run the dependent stack.
@@ -210,7 +212,7 @@ Keycloak is used as an identity provider throughout the project. Its purpose is 
 1. Authenticate end users who wish to use the rriv monitoring software.
 2. Act as an IDP for the VPN, which gates access to certain private backend services, (such as Vault).
 
-Once you have applied `5-service-configuration/vault-config` (and the Layer 4 Helm phase), you are ready to log in to keycloak. You may need to also do a helm apply/sync again, in case the certs aren't working yet:
+Once you have applied the Layer 5 Vault stacks (`vault-kubernetes-auth` and `vault-kv-secrets`) and the Layer 4 Helm phase, you are ready to log in to keycloak. You may need to also do a helm apply/sync again, in case the certs aren't working yet:
 `cd 4-services && helmfile -e $ENV sync --selector name=rriv-network`
 
 1. To use keycloak, you must first log in with the `keycloak_username`/`keycloak_password` credentials that are stored in Vault in the `<$ENV>-keycloak-creds` secret. Use these to log in and manually create in the UI a new Client with service accounts activated. 

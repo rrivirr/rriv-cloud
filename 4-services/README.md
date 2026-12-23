@@ -70,7 +70,7 @@ If External Secrets CRDs are not available, the manual fallback script is in
 ## Layer 4 → Layer 5 handoff
 
 Layer 4 creates `vault-system/vault-auth` and the `vault-auth-token` secret via
-`rriv-external-vault-connect`. Layer 5's `rriv-cluster-secrets` Terraform module
-reads that secret and the Layer 3 rriv cluster kubeconfig to configure Vault's
-Kubernetes auth. No Layer 4 Terraform state exists; these are Helm releases in
+`rriv-external-vault-connect`. Layer 5's `vault-kubernetes-auth` stack (via its `rriv-cluster-secrets`
+module) reads that secret and the Layer 3 rriv cluster kubeconfig to configure
+Vault's Kubernetes auth. No Layer 4 Terraform state exists; these are Helm releases in
 the rriv cluster.

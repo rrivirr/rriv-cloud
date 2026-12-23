@@ -1,3 +1,0 @@
-kubeContext: do-sfo2-rriv-staging
-vaultKubeContext: do-sfo2-vault-staging
-externalSecretsVersion: v0.17.0

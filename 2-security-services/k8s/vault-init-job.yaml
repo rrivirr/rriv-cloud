@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vault-init
+  namespace: vault
+  labels:
+    app.kubernetes.io/name: vault-init
+    app.kubernetes.io/part-of: rriv-security
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vault-init
+        job-name: vault-init
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: vault-init
+          image: hashicorp/vault:1.16.1
+          env:
+            - name: VAULT_ADDR
+              value: "https://rriv-vault-0.rriv-vault-internal:8200"
+            - name: VAULT_SKIP_VERIFY
+              value: "true"
+          command: ["/bin/sh"]
+          args: ["/bootstrap/vault-init.sh"]
+          volumeMounts:
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+      volumes:
+        - name: bootstrap
+          configMap:
+            name: vault-init-bootstrap

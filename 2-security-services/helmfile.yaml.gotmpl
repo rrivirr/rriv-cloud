@@ -1,0 +1,92 @@
+environments:
+  dev:
+    values:
+      - environments/dev.yaml
+  staging:
+    values:
+      - environments/staging.yaml
+  prod:
+    values:
+      - environments/prod.yaml
+
+---
+kubeContext: {{ .Environment.Values.vaultKubeContext }}
+
+repositories:
+  - name: jetstack
+    url: https://charts.jetstack.io
+  - name: external-secrets
+    url: https://charts.external-secrets.io
+  - name: hashicorp
+    url: https://helm.releases.hashicorp.com
+  - name: metrics-server
+    url: https://kubernetes-sigs.github.io/metrics-server/
+
+releases:
+  - name: metrics-server
+    namespace: kube-system
+    chart: metrics-server/metrics-server
+    values:
+      - args:
+          - --kubelet-insecure-tls
+          - --kubelet-preferred-address-types=InternalIP
+
+  - name: cert-manager
+    namespace: cert-manager
+    chart: jetstack/cert-manager
+    version: v1.18.2
+    # Namespace + Vault prereq secrets are owned by 1-security-infra/1b-vault-prereqs.
+    createNamespace: false
+    set:
+      - name: crds.enabled
+        value: true
+
+  - name: vault-external-secrets
+    namespace: external-secrets
+    chart: external-secrets/external-secrets
+    version: 0.18.2
+    createNamespace: true
+    set:
+      - name: global.environment
+        value: {{ .Environment.Name }}
+      - name: crds.enabled
+        value: true
+    needs:
+      - cert-manager/cert-manager
+
+  - name: rriv-vault
+    namespace: vault
+    chart: charts/vault/
+    version: 0.1.0
+    createNamespace: false
+    values:
+      - charts/vault/values-{{ .Environment.Name }}.yaml
+    set:
+      - name: global.environment
+        value: {{ .Environment.Name }}
+    needs:
+      - cert-manager/cert-manager
+      - external-secrets/vault-external-secrets
+
+  - name: vault-secrets-operator
+    namespace: vault-secrets-operator
+    chart: hashicorp/vault-secrets-operator
+    version: 0.10.0
+    createNamespace: true
+    set:
+      - name: global.environment
+        value: {{ .Environment.Name }}
+      - name: crds.enabled
+        value: true
+      - name: vaultAddress
+        value: {{ if eq .Environment.Name "prod" }}https://vault.rriv.org:8200{{ else }}https://vault.{{ .Environment.Name }}.rriv.org:8200{{ end }}
+      - name: vaultNamespace
+        value: "vault"
+      - name: vaultAuthMethod
+        value: "kubernetes"
+      - name: vaultKubernetesRole
+        value: "vault-secrets-operator"
+      - name: vaultKubernetesMountPath
+        value: "kubernetes"
+    needs:
+      - vault/rriv-vault

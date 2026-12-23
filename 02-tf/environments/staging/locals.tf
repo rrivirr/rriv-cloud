@@ -7,6 +7,7 @@ locals {
   rriv_cluster_node_count_min = 1
   rriv_cluster_node_count_max = 5
   rriv_cluster_node_size = "s-2vcpu-4gb"
+  rriv_cluster_auto_scale = false
   vpc_octet = 100
   vault_kv_secret_tags = {
     "env" = local.env

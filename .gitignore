@@ -22,9 +22,11 @@ charts/**/data/**
 # Terraform files
 **/*secrets.auto.tfvars
 **/backend.hcl
+**/backend-*.hcl
 **/*.tfstate
 **/*.tfstate.*
 **.tfvars
+!envs/*.tfvars
 **/charts/*.tgz
 
 # k8s

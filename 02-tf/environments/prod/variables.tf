@@ -41,7 +41,7 @@ variable "aws_region" {
 }
 
 variable "vault_token" {
-  description = "Terraform admin temporary token from vault-kubernetes.sh"
+  description = "Terraform admin temporary token from 2-security-services/scripts/vault-bootstrap.sh or vault-token.sh"
   type        = string
 }
 
@@ -53,3 +53,38 @@ variable "keycloak_client_secret" {
 }
 
 
+variable "state_bucket" {
+  description = "Spaces bucket holding the Terraform state"
+  type        = string
+  default     = "rriv-cloud-prod"
+}
+
+variable "state_endpoint" {
+  description = "Spaces S3 endpoint"
+  type        = string
+  default     = "https://sfo2.digitaloceanspaces.com"
+}
+
+variable "state_region" {
+  description = "S3 region used by the Spaces backend"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "state_use_path_style" {
+  description = "Use path-style addressing for Spaces"
+  type        = bool
+  default     = true
+}
+
+variable "spaces_access_key_id" {
+  description = "Spaces access key for reading the security-infra state"
+  type        = string
+  sensitive   = true
+}
+
+variable "spaces_secret_access_key" {
+  description = "Spaces secret key for reading the security-infra state"
+  type        = string
+  sensitive   = true
+}

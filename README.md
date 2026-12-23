@@ -41,17 +41,23 @@ There are a handful of resources that have been set up manually. If you are sett
 *This section is under construction :)*
 
 1. `00-tf-bootstrap`: initial terraform that is applied from within this directory to set up AWS resources that then administer the DO resources
-2. TODO: resources in 02-tf need to be moved into the bootstrap directory
-3. `01-helm`: Vault and rriv k8s clusters setup
-4. Unseal the Vault clusters in the various environments
-5. `02-tf`: Final terraform to create the remaining resources, including DNS and Vault secrets. You must begin with `environments/management/`, then do `dev`, etc.
+2. `1-security-infra`: Layer 1 security infra (shared VPC, Vault cluster, Vault namespaces/secrets). Apply `1a-security-foundation` then `1b-vault-prereqs`.
+3. `2-security-services`: Layer 2 Vault cluster Helm phase. After `helmfile -e $ENV apply`, run `2-security-services/scripts/vault-bootstrap.sh $ENV` to initialize Vault and get the temporary Terraform token.
+4. `3-cloud-infra`: Layer 3 cloud infra split into `do/` (Postgres, rriv cluster) and `aws/` (Keycloak bootstrap creds, GitHub Actions IAM). Both read only Layer 1a state.
+5. `4-services`: Layer 4 rriv cluster Helm phase (cert-manager, external-secrets, vault-agent-injector, external-vault-connect, ingress/network, Keycloak, ChirpStack, OpenFGA). Run without `--wait`; some pods/certs wait for Layer 5.
+6. `5-service-configuration`: Layer 5 service configuration. Vault stacks: `vault-policies` → `vault-identities` → `vault-github-actions` → `vault-kubernetes-auth` → `vault-kv-secrets`; then `keycloak-config` → `openfga-config` (see that layer's README).
+7. `02-tf/environments/management/{dns,headscale}`: Separate management stacks for DNS and Headscale VPN, applied after Layer 4/5 and prod Keycloak. The old `dev`/`staging`/`prod` roots are legacy outputs-only wrappers; their old `backend.tfstate` is retained until retired.
+
+See [`docs/environment-management.md`](docs/environment-management.md) for how dev/staging/prod share stack code with per-env tfvars, secrets, backends, and state keys, [`docs/restructuring.md`](docs/restructuring.md) for the full before/after architecture and migration summary, and [`docs/migration-existing-infra.md`](docs/migration-existing-infra.md) for the existing-environment migration runbook and state-move helper.
+
+> The Layer 4/5 Vault dependency cycle, why Layer 4 runs without `--wait`, and the alternative of moving Vault-dependent Helm releases into Layer 5 are documented in [`docs/layer-4-5-vault-dependency.md`](docs/layer-4-5-vault-dependency.md).
 
 ### First-time setup
 In order to get set up with k8s, you must first be able to run the terraform. The tf maintains the k8s cluster itself and everything around it. Helm maintains everything inside the cluster.
 
 1. Open the `.zshrc.example` file and follow the instructions.
 2. See the section below on "Applying Terraform changes". The secret tfvars and backend.hcl must be set up.
-3. Read below to get authenticated into DigitalOcean. Before you can run kubectl commands, run a `terraform refresh` to generate the kubeconfig files from each environment directory (`./02-tf/environments/..`.)
+3. Read below to get authenticated into DigitalOcean. Before you can run kubectl commands, apply Layer 1 (`1-security-infra`) and Layer 3 (`3-cloud-infra`) to generate the vault and rriv kubeconfig files.
 
 
 ### Applying Terraform changes
@@ -66,10 +72,16 @@ You will need to set up the following files (copy and alter the `.example` files
 - **DO bucket & key:** Get these from a project admin.
 - **DO access key & secret key:** Create an access key in the [Access Keys](https://cloud.digitalocean.com/spaces/access_keys) section of the Spaces Object Storage in DO. Save this in your Proton Pass personal vault.
 
-To apply Terraform changes, cd into the environment directory (`./02-tf/environments/...`) and run your terraform command from here. It is important that you begin with the `management` environment, in order to populate DNS from the loadbalancers that helm already created. When you run `terraform init`, you must pass in `-backend-config=backend-$ENV.hcl`. 
+To apply Terraform changes, use the commands in each layer's README:
+
+- `1-security-infra/README.md` — Layer 1 (`1a-security-foundation`, `1b-vault-prereqs`)
+- `3-cloud-infra/README.md` — Layer 3 cloud infra
+- `5-service-configuration/README.md` — Layer 5 (`vault-policies`, `vault-identities`, `vault-github-actions`, `vault-kubernetes-auth`, `vault-kv-secrets`, `keycloak-config`, `openfga-config`)
+
+The old `dev`/`staging`/`prod` directories under `02-tf/environments/` are now legacy outputs-only wrappers (no managed resources) that read the layer remote states. `02-tf/environments/management/` is split into `dns/` and `headscale/` stacks and should be applied after the layers and after the prod Keycloak configuration.
 
 #### Debugging "Unauthorized Resource" Terraform Errors
-If you get this error on the kubernetes terraform resources, you may need to re-apply the k8s-cluster module in order to regenerate the kubeconfig: `tf apply -target=module.$ENV_do_sfo2_k8s_rriv_cluster` or `tf apply -target=module.$ENV_do_sfo2_k8s_vault_cluster`
+If you get this error on the Kubernetes resources, re-apply the relevant Layer 1 (`1a-security-foundation`) or Layer 3 (`3-cloud-infra`) stack to regenerate the kubeconfig, then re-run the dependent stack.
 
 ### Authenticating into DigitalOcean
 The first time you authenticate, you will need to set up DigitalOcean's CLI, `doctl`. See DO's documentation for using the package manager of your choice.
@@ -83,10 +95,23 @@ Now run: `doctl kubernetes cluster list`. You should see the rriv-dev cluster an
 You should now be able to run `kubectl get no` and see the DO droplets.
 
 ### Applying k8s changes
-Changes to the k8s yaml configurations must be applied using the `helmfile` command. `helmfile` must be run from the helm directory. 
+Changes to the k8s yaml configurations must be applied using the `helmfile` command.
 
-Show all new changes without applying them: `helmfile -e dev diff`
-Apply all new changes from all k8s yamls: `helmfile -e dev apply`
+**Vault cluster (Layer 2):**
+```bash
+cd 2-security-services
+helmfile -e dev diff
+helmfile -e dev apply
+```
+
+**rriv cluster (Layer 4):**
+```bash
+cd 4-services
+helmfile -e dev diff
+helmfile -e dev apply
+```
+
+Do not use `--wait` for Layer 4; Keycloak/ChirpStack pods and some cert-manager/ExternalSecret resources may wait for Layer 5 Vault configuration.
 
 To target a specific module using release name in the helmfile gotmpl: `helmfile -e dev apply --selector name=rriv-chirpstack`
 
@@ -107,50 +132,29 @@ kubectl config use-context <vault-context-name>
 ```
 This should update the current cluster to be the one containing Vault.
 
-The Vault cluster is still maintained under the same root helmfile, as a separate release. The environments directory takes care of pointing to the correct cluster when updating Vault.
-
+The Vault cluster is managed separately by Layer 2 in `2-security-services/`. It has its own Helmfile, charts, and environment files, and points at the `do-sfo2-vault-<env>` kube context.
 
 ### Initial setup
 
-You may need to [manually install the dependencies with the CRDs](./00-helm-install.sh).
+Prerequisite: Layer 1 (`1-security-infra/1a-security-foundation` then `1b-vault-prereqs`) must be applied first. Layer 1b owns the `vault`/`cert-manager` namespaces and the Vault K8s secrets.
 
-After this you may run `helmfile -e $ENV apply`.
-
-Vault is set to auto-unseal via AWS KMS keys. This means that as vault pods go down, they come back up without needing to be manually unsealed. However, the first time vault is installed, manual unseal is required. To do this:
+From `2-security-services/`:
+```bash
+helmfile -e $ENV diff
+helmfile -e $ENV apply
+./scripts/vault-bootstrap.sh $ENV
 ```
-$ kubectl exec -it rriv-vault-0 -n vault -- /bin/sh
-/ $ export VAULT_ADDR="https://127.0.0.1:8200"
-/ $ export VAULT_SKIP_VERIFY=true # skip TLS verification
-/ $ vault status # check your connection
-Key                      Value
----                      -----
-Seal Type                awskms
-Recovery Seal Type       n/a
-Initialized              false
-Sealed                   true
-...
 
-/ $ vault operator init
-Recovery Key 1: ...
-Recovery Key 2: ...
-Recovery Key 3: ...
-Recovery Key 4: ...
-Recovery Key 5: ...
+The bootstrap script runs an idempotent Kubernetes Job that initializes Vault, waits for AWS KMS auto-unseal, prints the recovery keys and initial root token **once**, writes the `terraform-admin` policy, and prints a 1-hour `terraform-admin` token (`export VAULT_TOKEN=...`).
 
-Initial Root Token: ...
+**Immediately save the recovery keys and root token in Proton Pass.** The script then offers to delete the Job and its pod logs so those values are not left in Kubernetes. The temporary Terraform token is not stored in Kubernetes or AWS.
 
-Success! Vault is initialized
-...
+The bootstrap token expires after 1 hour. To create a fresh token later, use the root token from Proton Pass:
+```bash
+2-security-services/scripts/vault-token.sh $ENV
 ```
-(If any of this errors, try adding the flag: `-tls-skip-verify`)
 
-After this, it is **critical** that you write down the recovery keys and root token. **SAVE** these in Proton Pass. Save half of the recovery keys and distribute half to another admin.
-
-You must now exec into the rriv-vault-0 pod and unseal Vault. You only need to do this once.
-
-Now, if the vault pod goes down, it should be able to come up and unseal itself. Test this by deleting the pod and checking its logs.
-
-The Terraform Vault module needs a bit of manual work to set up. Once you have Vault installed, you will need to create a temporary token in order to set up the Vault auth method for k8s. Refer to vault-kubernetes.sh.
+Vault auto-unseals via AWS KMS, including after pod restarts. No manual unsealing is needed after initialization.
 
 ### How it works
 
@@ -208,8 +212,8 @@ Keycloak is used as an identity provider throughout the project. Its purpose is 
 1. Authenticate end users who wish to use the rriv monitoring software.
 2. Act as an IDP for the VPN, which gates access to certain private backend services, (such as Vault).
 
-Once you have applied the `$ENV_vault_sfo2` module, you are ready to log in to keycloak. You may need to also do a helm apply/sync again, in case the certs aren't working yet:
-`helmfile -e $ENV sync --selector name=rriv-network`
+Once you have applied the Layer 5 Vault stacks (`vault-kubernetes-auth` and `vault-kv-secrets`) and the Layer 4 Helm phase, you are ready to log in to keycloak. You may need to also do a helm apply/sync again, in case the certs aren't working yet:
+`cd 4-services && helmfile -e $ENV sync --selector name=rriv-network`
 
 1. To use keycloak, you must first log in with the `keycloak_username`/`keycloak_password` credentials that are stored in Vault in the `<$ENV>-keycloak-creds` secret. Use these to log in and manually create in the UI a new Client with service accounts activated. 
 2. You can leave "OpenID Connect" selected. 

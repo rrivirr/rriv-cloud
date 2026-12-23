@@ -52,7 +52,8 @@ helmfile -e <dev|staging|prod> apply
 ```
 
 Do **not** add `--wait` to this phase. Some resources intentionally wait for
-Layer 5 Vault configuration:
+Layer 5 Vault configuration (the dependency-cycle decision and alternative are
+recorded in [`docs/layer-4-5-vault-dependency.md`](../docs/layer-4-5-vault-dependency.md)):
 
 - Keycloak and ChirpStack pods wait for Vault Agent-injected secrets
   (`keycloak-db-creds`, `chirpstack-db-creds`).

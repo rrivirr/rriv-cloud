@@ -18,6 +18,10 @@ Not in this layer:
   separate management stack, applied after Layer 4/5 and the prod Keycloak
   configuration.
 
+> The Layer 4/5 dependency cycle and the alternative of moving some Layer 4
+> Helm releases into this layer are documented in
+> [`docs/layer-4-5-vault-dependency.md`](../docs/layer-4-5-vault-dependency.md).
+
 ## Prerequisites
 
 - Layers 1–4 applied.

@@ -48,6 +48,8 @@ There are a handful of resources that have been set up manually. If you are sett
 6. `5-service-configuration`: Layer 5 service configuration. Run in order: `vault-config` → `keycloak-config` → `openfga-config` (see that layer's README).
 7. `02-tf/environments/management`: Separate management stack for DNS/Headscale, applied after Layer 4/5 and prod Keycloak. The old `dev`/`staging`/`prod` roots are legacy outputs-only wrappers; their old `backend.tfstate` is retained until retired.
 
+> The Layer 4/5 Vault dependency cycle, why Layer 4 runs without `--wait`, and the alternative of moving Vault-dependent Helm releases into Layer 5 are documented in [`docs/layer-4-5-vault-dependency.md`](docs/layer-4-5-vault-dependency.md).
+
 ### First-time setup
 In order to get set up with k8s, you must first be able to run the terraform. The tf maintains the k8s cluster itself and everything around it. Helm maintains everything inside the cluster.
 
